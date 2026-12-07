@@ -1,0 +1,19 @@
+# Cloudflare Pages configuration. See README.md for one-time setup.
+name = "cifs-website"
+compatibility_date = "2025-09-01"
+pages_build_output_dir = "./public"
+
+# Text content (club info, board members, past events) and its version history
+[[kv_namespaces]]
+binding = "CONTENT"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Uploaded photos
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "cifs-photos"
+
+[vars]
+# Cloudflare Access settings for the board portal (see README.md, step 4)
+ACCESS_TEAM_DOMAIN = "https://REPLACE.cloudflareaccess.com"
+ACCESS_AUD = "REPLACE_WITH_ACCESS_AUDIENCE_TAG"
