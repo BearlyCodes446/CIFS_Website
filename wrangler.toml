@@ -6,7 +6,7 @@ pages_build_output_dir = "./public"
 # Text content (club info, board members, past events) and its version history
 [[kv_namespaces]]
 binding = "CONTENT"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "da85f71ee33345adb24bae06192e4c6b"
 
 # Uploaded photos
 [[r2_buckets]]
