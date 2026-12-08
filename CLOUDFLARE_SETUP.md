@@ -119,7 +119,7 @@ home page.
 
 1. Go to **Storage & databases** → **R2** → **Overview** (sometimes shown as
    **R2 Object Storage**).
-2. If R2 isn't active yet, Cloudflare shows a checkout or **Purchase R2** flow.
+2. If R2 isn't active yet, Cloudflare shows a plan page ("Total Due Now $0.00", button **Add R2 subscription to my account**).
    **The human completes this step,** adding a payment card when asked. R2
    includes a monthly free tier (10 GB of storage, 1 million write operations
    and 10 million read operations). A club website stays far below that, so
@@ -224,7 +224,7 @@ so use the URL it actually shows.
 
 1. In the dashboard, select **Zero Trust**. It may be listed as
    **Cloudflare One**.
-2. Choose the **Free** plan (up to 50 users) and complete the checkout. It may
+2. Choose the **Free** plan (up to 50 users) and complete the checkout (Total Due Now $0.00). **The human ticks the two boxes** (terms, and authorisation to bill overage) and activates. It may
    ask to confirm the payment method from Step 3. The Free plan costs $0.
 3. **Set the team name straight away.** Checkout no longer asks for one: it
    assigns a random name such as `small-voice-2ebb`. Go to **Settings** →
@@ -266,15 +266,16 @@ add one-time codes sent by email:
 
 1. Go to **Access controls** → **Applications** (sometimes shown as **Access** →
    **Applications**).
-2. Select **Add an application**, then **Self-hosted**.
+2. Select **Add an application**, then **Self-hosted** (shown as **Continue with Self-hosted and private**).
 3. Fill in the settings:
 
    | Setting | Value |
    |---|---|
    | Application name | `CIFS board portal` |
    | Session duration | `24 hours` (board members sign in again once a day) |
-   | Public hostname: domain | `cifs-website.pages.dev` (or the Pages URL from Step 5, without `https://`) |
-   | Public hostname: path | `portal` |
+   | Destination: subdomain | *(leave empty)* |
+   | Destination: domain | `cifs-website.pages.dev` (or the Pages URL from Step 5, without `https://`). It's a searchable dropdown: type the hostname, then select the offered option. |
+   | Destination: path | `portal` |
 
    The `portal` path covers `/portal` and everything under it, including the
    portal's server routes at `/portal/api/...`.
@@ -291,7 +292,7 @@ add one-time codes sent by email:
    | Policy name | `Board members` |
    | Action | **Allow** |
    | Include → Selector | **Emails** |
-   | Include → Value | Each board member's email address, one at a time |
+   | Include → Value | Each board member's email address, one at a time. Press **Enter** after each so it becomes a chip; an uncommitted value makes saving fail with *include field should not be empty*. |
 
 5. Under **Login methods** (or **Authentication**), make sure **One-time PIN**
    is selected. If the Cloudflare identity provider still exists (Step 6b, item
@@ -323,7 +324,7 @@ add one-time codes sent by email:
 
 1. In **Access controls** → **Applications**, find **CIFS board portal** and
    select **Edit** (or **Configure**).
-2. Open **Additional settings** (or **Overview**) and copy the
+2. Open the **Additional settings** tab (not **Overview**) and copy the
    **Application Audience (AUD) Tag**.
 
 **Record:** the AUD tag.
@@ -421,6 +422,7 @@ edit.
 | The sign-in page says "There are no login methods available" | No identity provider is left | Add One-time PIN under **Integrations** → **Identity providers** (Step 6b) |
 | "This authentication domain has already been claimed" | Another organisation has that team name | Try a different team name (Step 6a) |
 | The sign-in page header shows a random team name | Cosmetic leftover from the auto-assigned name | Nothing to fix; sign-in works. Contact Cloudflare support if the club wants it changed. |
+| Saving the policy fails with *include field should not be empty* | An email was typed but not committed | Press **Enter** in the value field so it becomes a chip, then save (Step 6c, item 4) |
 | Deployment fails mentioning a KV namespace | The ID in `wrangler.toml` is wrong or still the placeholder | Copy the ID again (Step 2) and update `wrangler.toml` (Step 4) |
 | Deployment fails mentioning an R2 bucket | The bucket name doesn't match | The bucket must be named exactly `cifs-photos` (Step 3) |
 | R2 shows no **Create bucket** button | R2 hasn't been purchased yet | Complete the R2 checkout (Step 3, item 2) |
