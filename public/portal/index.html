@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Board portal</title>
-<link rel="icon" href="/assets/favicon.svg">
+<meta name="theme-color" content="#071A33">
+<title>Board portal · CIFS</title>
+<link rel="icon" href="/assets/cifs-favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body class="portal">
 <header class="portal-bar">
   <div class="wrap">
-    <strong>Board portal</strong>
+    <h1>Board portal</h1>
     <span id="user"></span>
     <a href="/" target="_blank" rel="noopener">View site &#8599;</a>
   </div>
@@ -21,20 +22,24 @@
     <button role="tab" data-tab="club" aria-selected="true">Club info</button>
     <button role="tab" data-tab="board" aria-selected="false">Board members</button>
     <button role="tab" data-tab="events" aria-selected="false">Past events</button>
+    <button role="tab" data-tab="positions" aria-selected="false">Positions</button>
+    <button role="tab" data-tab="subscribers" aria-selected="false">Subscribers</button>
     <button role="tab" data-tab="history" aria-selected="false">History</button>
   </nav>
-  <p id="status" class="status" role="status">Loading…</p>
+  <p id="status" class="status" role="status" aria-live="polite">Loading…</p>
   <section id="tab-club" class="panel" role="tabpanel"></section>
   <section id="tab-board" class="panel" role="tabpanel" hidden></section>
   <section id="tab-events" class="panel" role="tabpanel" hidden></section>
+  <section id="tab-positions" class="panel" role="tabpanel" hidden></section>
+  <section id="tab-subscribers" class="panel" role="tabpanel" hidden></section>
   <section id="tab-history" class="panel" role="tabpanel" hidden></section>
 </main>
-<div class="savebar" id="savebar">
+<footer class="savebar" id="savebar">
   <div class="wrap">
     <span id="dirty">All changes saved</span>
     <button id="save" class="btn" disabled>Save changes</button>
   </div>
-</div>
+</footer>
 <script src="/portal/portal.js"></script>
 </body>
 </html>
