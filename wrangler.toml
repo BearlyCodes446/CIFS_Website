@@ -15,5 +15,5 @@ bucket_name = "cifs-photos"
 
 [vars]
 # Cloudflare Access settings for the board portal (see README.md, step 4)
-ACCESS_TEAM_DOMAIN = "https://REPLACE.cloudflareaccess.com"
-ACCESS_AUD = "REPLACE_WITH_ACCESS_AUDIENCE_TAG"
+ACCESS_TEAM_DOMAIN = "https://cifs-columbia.cloudflareaccess.com"
+ACCESS_AUD = "caa7e3f018ec164ad292d53413b8c70535a859cf6af452526e122d6595e5484f"
