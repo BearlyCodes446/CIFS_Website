@@ -129,40 +129,127 @@ function photosField(ev) {
 }
 
 // ---------- Tabs ----------
+// Edits a list of strings in a textarea, one per line.
+const linesProxy = (obj, key) => ({
+  get text() { return (obj[key] || []).join("\n"); },
+  set text(v) { obj[key] = v.split("\n").map((s) => s.trim()).filter(Boolean); },
+});
+
 function renderClub() {
   const c = content.club;
   c.whatWeDo ||= [];
-  c.firms ||= [];
-  const firms = {
-    get text() { return c.firms.join("\n"); },
-    set text(v) { c.firms = v.split("\n").map((s) => s.trim()).filter(Boolean); },
-  };
+  c.stats ||= [];
   $("#tab-club").replaceChildren(
     h("h2", {}, "Club info"),
+    h("p", { class: "muted" }, "Text shown across the site. Leave a field empty to use the site’s standard wording."),
+    h("h3", {}, "Name"),
     h("div", { class: "grid-2" },
       field("Club name", c, "name"),
-      field("Short name", c, "shortName", { help: "Shown in the top-left corner, e.g. CIFS" })),
-    field("Affiliation line", c, "affiliation", { help: "Shown on the home page and in the footer" }),
-    field("Tagline", c, "tagline", { help: "One sentence under the club name on the home page" }),
+      field("Short name", c, "shortName", { help: "Used in page titles, e.g. CIFS" })),
+    field("Affiliation line", c, "affiliation", { help: "Shown on the About page and in the footer" }),
+    h("h3", {}, "Home page"),
+    field("Headline", c, "headline", { help: "The large line at the top of the home page. Keep it to one short sentence." }),
+    field("Introduction", c, "tagline", { type: "textarea", rows: 2, help: "One or two sentences under the headline" }),
+    field("Focus areas", linesProxy(c, "focusAreas"), "text", { type: "textarea", rows: 4, help: "One per line, e.g. Hedge funds. Shown on the home and About pages." }),
+    h("h3", {}, "Key figures (optional)"),
+    h("p", { class: "muted" }, "Large numbers shown under the home page headline, such as members or events a year. Only use figures the club can stand behind. Leave empty to hide the row."),
+    listEditor(c.stats, (s) => h("div", { class: "grid-2" },
+      field("Figure", s, "value", { placeholder: "e.g. 500+" }),
+      field("Label", s, "label", { placeholder: "e.g. Members" })),
+    () => ({ value: "", label: "" }), "+ Add figure"),
+    h("h3", {}, "Mission and about"),
     field("Mission statement", c, "mission", { type: "textarea" }),
+    field("About the society", c, "about", { type: "textarea", help: "A further paragraph for the About page" }),
+    field("Membership benefits", c, "benefits", { type: "textarea", help: "Shown on the home, About and Get Involved pages" }),
     h("h3", {}, "What we do"),
     listEditor(c.whatWeDo, (item) => h("div", {},
       field("Title", item, "title"),
       field("Description", item, "text", { type: "textarea", rows: 3 })),
     () => ({ title: "", text: "" }), "+ Add item"),
     h("h3", {}, "Where our members have worked"),
-    field("Firms", firms, "text", { type: "textarea", rows: 8, help: "One firm per line, in the order they should appear" }),
+    field("Firms", linesProxy(c, "firms"), "text", { type: "textarea", rows: 8, help: "One firm per line. Only list firms where a board member or alumnus actually worked. The section stays hidden while this is empty." }),
     h("h3", {}, "Team page"),
     field("Introduction", c, "teamIntro", { type: "textarea", rows: 3 }),
-    h("h3", {}, "Contact"),
+    h("h3", {}, "Contact and links"),
     field("Email", c, "email", { type: "email" }),
     h("div", { class: "grid-2" },
-      field("Instagram URL", c, "instagram", { type: "url", placeholder: "https://www.instagram.com/..." }),
-      field("LinkedIn URL", c, "linkedin", { type: "url", placeholder: "https://www.linkedin.com/company/..." })),
-    h("h3", {}, "Calendar"),
+      field("Instagram URL", c, "instagram", { type: "url", placeholder: "https://www.instagram.com/…" }),
+      field("LinkedIn URL", c, "linkedin", { type: "url", placeholder: "https://www.linkedin.com/company/…" })),
+    field("SPS Engage URL", c, "engage", { type: "url", help: "Where students join the club; used by the “Join on SPS Engage” buttons" }),
+    h("h3", {}, "Events"),
     field("Google Calendar ID", c, "calendarId", {
       help: "In Google Calendar: Settings → select the club calendar → Integrate calendar → Calendar ID. The calendar must be public (Access permissions → Make available to public). A public .ics link from another calendar app also works.",
-    }));
+    }),
+    field("Academic year for undated events", c, "period", { placeholder: "e.g. 2025–26", help: "Shown instead of a date for past events without one" }));
+}
+
+function renderPositions() {
+  content.positions ||= [];
+  $("#tab-positions").replaceChildren(
+    h("h2", {}, "Open positions"),
+    h("p", { class: "muted" }, "Roles students can apply for, shown on the Get Involved page. Each Apply button opens the link you give, such as a Google Form. A position disappears from the site automatically after its deadline, or when you untick “Open”."),
+    listEditor(content.positions, (p) => h("div", {},
+      h("div", { class: "grid-2" },
+        field("Position title", p, "title", { placeholder: "e.g. Director of Events" }),
+        field("Team", p, "team", { placeholder: "e.g. Events" })),
+      field("Description", p, "description", { type: "textarea", rows: 4, help: "What the role involves and who should apply" }),
+      h("div", { class: "grid-2" },
+        field("Application link", p, "link", { type: "url", placeholder: "https://forms.gle/…" }),
+        field("Deadline (optional)", p, "deadline", { type: "date" })),
+      checkbox("Open: show this position on the site", p, "open")),
+    () => ({ title: "", team: "", description: "", link: "", deadline: "", open: true }), "+ Add position"));
+}
+
+// Newsletter sign-ups. These are saved as they arrive, separately from the
+// content above, so the Save button doesn't apply here.
+let subscribers = [];
+async function renderSubscribers() {
+  const box = $("#tab-subscribers");
+  box.replaceChildren(h("h2", {}, "Newsletter subscribers"),
+    h("p", { class: "muted" }, "People who signed up on the site. Download the list as a CSV file to import into Mailchimp, Gmail or another mailing tool. Delete anyone who asks to be removed."),
+    h("p", { class: "muted" }, "Loading…"));
+  try {
+    subscribers = await api("subscribers");
+  } catch (e) {
+    box.lastChild.replaceWith(h("p", { class: "status error" }, `Could not load subscribers: ${e.message}`));
+    return;
+  }
+  const rowsEl = subscribers.map((s) => h("tr", {},
+    h("td", {}, s.email), h("td", {}, s.name || ""), h("td", {}, s.status || ""), h("td", {}, s.school || ""),
+    h("td", {}, s.createdAt ? new Date(s.createdAt).toLocaleDateString() : ""),
+    h("td", {}, h("button", { type: "button", class: "btn-small danger", onclick: () => removeSubscriber(s.email) }, "Delete"))));
+  box.lastChild.replaceWith(
+    h("div", { class: "toolbar" },
+      h("strong", {}, `${subscribers.length} subscriber${subscribers.length === 1 ? "" : "s"}`),
+      h("button", { type: "button", class: "btn-small", disabled: !subscribers.length, onclick: downloadCsv }, "Download CSV")),
+    subscribers.length
+      ? h("div", { class: "table-wrap" }, h("table", { class: "subscribers" },
+        h("thead", {}, h("tr", {}, ...["Email", "Name", "Status", "School", "Signed up", ""].map((t) => h("th", { scope: "col" }, t)))),
+        h("tbody", {}, ...rowsEl)))
+      : h("p", {}, "No sign-ups yet."));
+}
+
+async function removeSubscriber(email) {
+  if (!confirm(`Delete ${email} from the newsletter list? This can’t be undone.`)) return;
+  try {
+    await api("subscribers", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+    status(`${email} was removed.`);
+    renderSubscribers();
+  } catch (e) {
+    status(e.message, true);
+  }
+}
+
+function downloadCsv() {
+  const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [["Email", "Name", "Status", "School", "Signed up"].map(cell).join(",")]
+    .concat(subscribers.map((s) => [s.email, s.name, s.status, s.school, s.createdAt].map(cell).join(",")));
+  const blob = new Blob([lines.join("\r\n")], { type: "text/csv" });
+  const a = h("a", { href: URL.createObjectURL(blob), download: `cifs-newsletter-${new Date().toISOString().slice(0, 10)}.csv` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
 }
 
 function renderBoard() {
@@ -187,11 +274,11 @@ function renderBoard() {
 function renderEvents() {
   $("#tab-events").replaceChildren(
     h("h2", {}, "Past events and highlights"),
-    h("p", { class: "muted" }, "Upcoming events come from the club's Google Calendar. After an event, add it here with photos and a short recap. Tick “Highlight” to feature it at the top of the past events on the Events page. The site lists events newest first."),
+    h("p", { class: "muted" }, "Upcoming events come from the club’s Google Calendar. After an event, add it here with photos and a short recap. Tick “Highlight” to feature it at the top of the past events on the Events page. The site lists events newest first."),
     listEditor(content.pastEvents, (ev) => h("div", {},
       h("div", { class: "grid-2" },
         field("Event name", ev, "title"),
-        field("Date", ev, "date", { type: "date" })),
+        field("Date", ev, "date", { type: "date", help: "Leave empty if unknown; the academic year from Club info is shown instead" })),
       field("Location", ev, "location"),
       field("Recap", ev, "recap", { type: "textarea", rows: 4, help: "A few sentences: speakers, turnout, takeaways" }),
       checkbox("Highlight this event", ev, "highlight"),
@@ -231,6 +318,7 @@ function showTab(name) {
   document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === name));
   document.querySelectorAll("[role=tabpanel]").forEach((p) => { p.hidden = p.id !== `tab-${name}`; });
   if (name === "history") renderHistory();
+  if (name === "subscribers") renderSubscribers();
 }
 
 // ---------- Load and save ----------
@@ -241,6 +329,7 @@ async function load() {
   renderClub();
   renderBoard();
   renderEvents();
+  renderPositions();
   setDirty(false);
   status("");
 }
