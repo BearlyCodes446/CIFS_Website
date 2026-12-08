@@ -11,6 +11,12 @@ portal. Written so another person or agent can follow it without extra context.
   card on file. A custom domain is optional, about $10 a year.
 - **Time:** 30–45 minutes
 
+> **Current deployment (December 2026):** this runbook has been carried out once.
+> The site is live at https://cifs-website.pages.dev, the Zero Trust team domain
+> is `https://cifs-columbia.cloudflareaccess.com`, and all Step 8 checks passed.
+> Steps 9 (custom domain) and 10 (Google Calendar) are still to do. The steps
+> below include the corrections found during that deployment.
+
 ---
 
 ## 0. Before you start
@@ -57,6 +63,19 @@ in the repository, which is expected.
   match, use the search bar at the top of the dashboard (for example, search
   "KV" or "R2"), or check https://developers.cloudflare.com.
 - Do not change any code other than the three values in `wrangler.toml`.
+
+### Notes for agents operating the dashboard
+
+- `dash.cloudflare.com` blocks headless browser automation: a headless browser
+  waits on "Just a moment…" forever. Use a regular browser with a real profile,
+  or hand the step to the human.
+- Many fields are React-controlled inputs and searchable dropdowns (team name,
+  hostname, path, policy selectors). Type into them with real keystrokes. Setting
+  values with scripts can make a field *look* filled in while it saves empty
+  (see Step 6c).
+- Some buttons have hidden duplicates. Click the visible one.
+- A cookie consent dialog appears repeatedly and blocks clicks. Dismiss it
+  ("Reject All But Necessary", then "Confirm My Choices") before using a form.
 
 ---
 
@@ -146,9 +165,21 @@ which is the safe default.
 
 ## 5. Create the Pages project and deploy
 
-1. Go to **Workers & Pages** → **Create application** (or **Create**).
-2. Choose the **Pages** option, then **Import an existing Git repository** (or
-   **Connect to Git**).
+> **Warning:** in the current dashboard, **Workers & Pages** → **Create
+> application** → **From Git repository** creates a **Worker**, not a Pages
+> project. You can tell because that form asks for a *deploy command* and a
+> *preview command*, with no "Build output directory" field. This site needs a
+> **Pages** project. Do not continue in the Worker form.
+
+1. Open the Pages setup directly at
+   `https://dash.cloudflare.com/<account_id>/workers-and-pages/create/pages`,
+   replacing `<account_id>` with the ID in the dashboard's address bar after
+   `dash.cloudflare.com/`.
+   - If you're already in the Worker form, scroll to the bottom and select
+     **Need to use the legacy Pages workflow? Continue to Pages**.
+2. Select **Import an existing Git repository** → **Get started**. A three-step
+   wizard opens: **Select repository**, **Set up builds and deployments**,
+   **Deploy site**.
 3. Choose **GitHub** and connect it. **The human approves this step:**
    install or authorize the Cloudflare GitHub app for the `BearlyCodes446`
    account, and give it access to the **CIFS_Website** repository, either alone
@@ -193,25 +224,43 @@ so use the URL it actually shows.
 
 1. In the dashboard, select **Zero Trust**. It may be listed as
    **Cloudflare One**.
-2. If this is the first visit, Cloudflare asks for a **team name**. Enter a
-   short name such as `cifs`. This becomes the team domain
-   `https://cifs.cloudflareaccess.com`.
-3. Choose the **Free** plan (up to 50 users) and complete the checkout. It may
+2. Choose the **Free** plan (up to 50 users) and complete the checkout. It may
    ask to confirm the payment method from Step 3. The Free plan costs $0.
+3. **Set the team name straight away.** Checkout no longer asks for one: it
+   assigns a random name such as `small-voice-2ebb`. Go to **Settings** →
+   **Team domain** → **Edit** and enter a short, recognisable name.
+   - Obvious names are usually taken. `cifs` already belongs to another
+     organisation, and Cloudflare reports *"This authentication domain has
+     already been claimed."* Try variations until the confirmation no longer
+     says so. This club uses `cifs-columbia`.
+   - Change the name **before** adding login methods (Step 6b). Cloudflare
+     warns that later changes mean updating login methods and devices; before
+     any exist, there's nothing to update.
+   - The sign-in page's header may keep showing the random name. This is only
+     cosmetic: sign-in uses the new team domain.
 
 **Record:** the team domain, written as `https://<team-name>.cloudflareaccess.com`.
-You can also find it under **Settings** → **Custom Pages** or **Team name and
-domain**.
 
 ### 6b. Turn on email codes (one-time PIN)
 
-New Zero Trust accounts sign people in with a Cloudflare account by default.
-Board members won't have Cloudflare accounts, so turn on one-time codes sent by
-email:
+New Zero Trust accounts come with one login method, **Cloudflare**, which
+requires a Cloudflare account. Board members won't have Cloudflare accounts, so
+add one-time codes sent by email:
 
-1. In Zero Trust, go to **Settings** → **Authentication**.
-2. Under **Login methods**, select **Add new**.
-3. Choose **One-time PIN**, then **Save**.
+1. In Zero Trust, go to **Integrations** → **Identity providers**. (There is no
+   longer a **Settings** → **Authentication** page.)
+2. Select **Add an identity provider**.
+3. Choose the **One-time PIN** tile (it sits among tiles such as Google, Okta
+   and SAML). It then shows as **Added**.
+4. Optional: to stop people signing in with a Cloudflare account, delete the
+   **Cloudflare** identity provider from the same list. This club has done so,
+   so the emailed code is the only way in.
+
+> **Warning:** add One-time PIN **before** deleting the Cloudflare identity
+> provider. With no identity provider left, the portal shows *"There are no
+> login methods available for this account"* and nobody can sign in. Despite
+> what the dashboard says, one-time PIN is **not** used automatically when the
+> list is empty.
 
 ### 6c. Protect the portal
 
@@ -230,6 +279,11 @@ email:
    The `portal` path covers `/portal` and everything under it, including the
    portal's server routes at `/portal/api/...`.
 
+   **Type `portal` into the path field with the keyboard.** If the path doesn't
+   save, Access protects the **whole site**, so visitors are sent to a sign-in
+   page on every page. The dashboard shows no error when this happens; it was
+   the most damaging problem in the first deployment.
+
 4. Under **Policies**, select **Add a policy** (or **Create new policy**):
 
    | Setting | Value |
@@ -240,10 +294,30 @@ email:
    | Include → Value | Each board member's email address, one at a time |
 
 5. Under **Login methods** (or **Authentication**), make sure **One-time PIN**
-   is selected. Turn off **Accept all available identity providers**, and leave
-   One-time PIN as the only method, so nobody is asked for a Cloudflare account.
+   is selected. If the Cloudflare identity provider still exists (Step 6b, item
+   4), turn off **Accept all available identity providers** and select only
+   One-time PIN, so nobody is asked for a Cloudflare account. This list only
+   offers providers already added in Step 6b.
 6. Leave the remaining settings at their defaults and select **Save** (or **Add
    application**).
+7. **Check the path saved:** reload the page, open the application again, and
+   confirm the path field still says `portal`. Then check from outside, in a
+   private browser window or with these commands:
+
+   ```bash
+   for p in / /team /events /portal/ /portal/api/content; do
+     curl -s -o /dev/null -w "$p %{http_code} %{redirect_url}\n" "https://cifs-website.pages.dev$p"
+   done
+   ```
+
+   | Path | Expected |
+   |---|---|
+   | `/`, `/team`, `/events` | `200` |
+   | `/portal/` | `302` to `https://<team>.cloudflareaccess.com/cdn-cgi/access/login/...` |
+   | `/portal/api/content` | `302` to the same sign-in page, never site content |
+
+   If a public page (`/`, `/team` or `/events`) returns `302`, the path was lost.
+   Edit the application, type `portal` again, and save.
 
 ### 6d. Copy the Application Audience (AUD) tag
 
@@ -294,7 +368,7 @@ Use a private or incognito browser window for each check.
 |---|---|---|
 | 1 | Open `https://cifs-website.pages.dev` | Home page with placeholder content |
 | 2 | Open `/portal/` | A Cloudflare Access sign-in page appears, **not** the portal |
-| 3 | Enter an email that is **not** on the list | No code arrives and access is denied |
+| 3 | Enter an email that is **not** on the list, using an inbox someone can check | No code is ever delivered to that inbox. Ignore the page's message saying a code was emailed: it shows that for any address. |
 | 4 | Enter a board member's email, then the code from the email | The portal loads and shows "Signed in as <that email>" at the top |
 | 5 | Portal → Club info → change the Tagline → **Save changes** | The status reads "Saved. Changes appear on the site within about a minute." |
 | 6 | Reload the home page after about a minute | The new tagline appears |
@@ -342,6 +416,11 @@ edit.
 
 | Problem | Likely cause | Fix |
 |---|---|---|
+| The Pages form asks for a deploy command, with no build output directory | You're in the Worker flow, not Pages | Use the direct Pages URL or the **Continue to Pages** link (Step 5) |
+| Every page, including `/`, redirects to a sign-in page | The Access application's path didn't save | Edit the application, type `portal` in the path with the keyboard, save, and run the check in Step 6c, item 7 |
+| The sign-in page says "There are no login methods available" | No identity provider is left | Add One-time PIN under **Integrations** → **Identity providers** (Step 6b) |
+| "This authentication domain has already been claimed" | Another organisation has that team name | Try a different team name (Step 6a) |
+| The sign-in page header shows a random team name | Cosmetic leftover from the auto-assigned name | Nothing to fix; sign-in works. Contact Cloudflare support if the club wants it changed. |
 | Deployment fails mentioning a KV namespace | The ID in `wrangler.toml` is wrong or still the placeholder | Copy the ID again (Step 2) and update `wrangler.toml` (Step 4) |
 | Deployment fails mentioning an R2 bucket | The bucket name doesn't match | The bucket must be named exactly `cifs-photos` (Step 3) |
 | R2 shows no **Create bucket** button | R2 hasn't been purchased yet | Complete the R2 checkout (Step 3, item 2) |

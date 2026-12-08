@@ -18,7 +18,7 @@ login-protected board portal for updating the site without touching code.
 | Board changes each year | Board portal → Board members. Update photos, names, roles, bios and LinkedIn links. |
 | Mission, "What we do", firms, contact links | Board portal → Club info |
 | Undo a mistake | Board portal → History. The last 10 saved versions can be restored. |
-| Give or remove portal access | Cloudflare dashboard → Zero Trust → Access → Applications → board portal → Policies. Add or remove email addresses. |
+| Give or remove portal access | Cloudflare dashboard → Zero Trust → Access controls → Applications → CIFS board portal → Policies → Board members. Add or remove email addresses. |
 
 The portal is at `/portal` (there is also a "Board login" link in the footer).
 Sign in with an email address on the access list; Cloudflare emails a one-time code.
@@ -29,48 +29,33 @@ addresses to the access list (above), and removes their own when ready.
 
 ---
 
-## One-time setup (for whoever sets up hosting)
+## Hosting setup
 
-You need a free Cloudflare account and a GitHub account.
+**Status:** done. The site is live at https://cifs-website.pages.dev, set up in
+December 2026. A custom domain and the Google Calendar connection are still to
+do.
 
-1. **Put this folder in a GitHub repository.**
+[`CLOUDFLARE_SETUP.md`](CLOUDFLARE_SETUP.md) has the full step-by-step
+instructions: Cloudflare account, storage, the Pages project, the board login,
+the values in `wrangler.toml`, checks, custom domain, calendar and
+troubleshooting. Use it to rebuild the hosting, to add a custom domain, or as a
+reference when something needs changing.
 
-2. **Create storage in Cloudflare.**
-   - Storage & Databases → KV → *Create namespace*, named `cifs-content`.
-     Copy its ID into `wrangler.toml` (replace `REPLACE_WITH_KV_NAMESPACE_ID`).
-   - R2 → *Create bucket*, named `cifs-photos`. Cloudflare may ask for a card to
-     enable R2; a club site stays well inside the free tier (10 GB).
+In brief:
 
-3. **Create the Pages project.** Workers & Pages → *Create* → *Pages* →
-   *Connect to Git* → choose the repository. Leave the build command empty and
-   set the build output directory to `public`. The storage connections are read
-   from `wrangler.toml`. Every push to GitHub redeploys the site automatically.
-
-4. **Protect the portal with Cloudflare Access.** Zero Trust → Access →
-   Applications → *Add an application* → *Self-hosted*.
-   - Add the site's hostname (e.g. `yourdomain.org`) with path `portal`, and
-     the same for `<project>.pages.dev`.
-   - Add a policy: *Allow*, include the board members' emails. Login method:
-     one-time PIN (email code).
-   - Copy the application's **Audience (AUD) tag** into `ACCESS_AUD` in
-     `wrangler.toml`, and your team domain (e.g.
-     `https://yourclub.cloudflareaccess.com`) into `ACCESS_TEAM_DOMAIN`.
-     Commit and push.
-
-   The portal's server code checks every request's Access sign-in itself, so if
-   Access is missing or misconfigured on any URL, the portal refuses to save
-   anything rather than staying open.
-
-5. **Add your domain.** Pages project → *Custom domains*. Buying the domain
-   through Cloudflare Registrar keeps everything in one place.
-
-6. **Connect the calendar.** In Google Calendar, open the club calendar's
-   settings, make it public (*Access permissions → Make available to public*),
-   copy the *Calendar ID* from *Integrate calendar*, and paste it into
-   Board portal → Club info → Calendar.
-
-7. **Check with SPS Student Life** that the club name, affiliation line and
-   any logo follow Columbia's rules for student organizations.
+1. Code on GitHub, deployed by a Cloudflare **Pages** project (not a Worker)
+   with build output directory `public` and no build command.
+2. Storage: Workers KV namespace `cifs-content` for text and R2 bucket
+   `cifs-photos` for photos, connected through `wrangler.toml`.
+3. Board login: Cloudflare Zero Trust Access protects the `/portal` path, with
+   one-time codes sent by email. Its team domain and AUD tag are in
+   `wrangler.toml`. The portal's server code checks every request's sign-in
+   itself, so if Access is missing or misconfigured on any URL, the portal
+   refuses to load or save content rather than staying open.
+4. When adding a custom domain, also add it to the Access application with
+   path `portal`, or board members can't sign in on the new domain.
+5. Check with SPS Student Life that the club name, affiliation line and any
+   logo follow Columbia's rules for student organizations.
 
 ---
 
